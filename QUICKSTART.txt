@@ -1,0 +1,17 @@
+SHOTGRADE • v0.10.6 • Private local build
+
+1. Unzip this archive.
+2. In Terminal, change to the ShotGrade-local folder (the folder that contains index.html).
+3. Run: python3 start.py (Mac/Linux) or py start.py (Windows).
+4. The launcher opens your browser. If not, open the local URL printed in Terminal. Press Ctrl+C to stop.
+5. Click Analyze real sample or S9 dribble sample (automatically tests partial ball detection), or upload your own short side-view video. A broken/unsupported or audio-only file will not erase your previous valid review; export as H.264 MP4 or WebM if the browser cannot decode it. If another person or human-shaped artwork is visible, use Select shooter area to draw a box around the whole shooter; then Analyze clip. Use Analysis time range to isolate a shot without editing your video. If a broad selected area produces insufficient or ambiguous pose evidence, Review suggested area may appear. Scrub to inspect the whole shooter, then apply and Analyze again, or cancel. A suggestion is not verified tracking and is never applied automatically.
+
+All pose and optional ball detection assets are included; after starting the local server no network requests or API keys are needed. If a port is busy, use another port. Use the source archive for development.
+
+For above-head jump or set shots only, the compact 2D form estimate is an unvalidated, transparent image-plane movement rubric. The pose estimate reflects extended arm, not actual ball-hand release. If the selected-arm range has low usable pose coverage or a metric is missing, the grade is labeled Limited 2D estimate and shows range/shot-window evidence. Coverage is not accuracy. Optional ball tracking often abstains. Use Mark release beside the film controls to pause, scrub and manually annotate visible contact/separation without altering the grade. See README.md.
+
+Use Download printable report, then open the HTML in your browser and choose Print / Save as PDF.
+
+Quick demo: horizontal clip from the side, shooter left and hoop right. Select Shooter on left, Jump / set shot (if applicable), and shooting hand before uploading. Short clips analyze automatically and land on an extension estimate. See DEMO.md for the short recording and live-demo guide.
+
+Film-first UI: current pose boxes and angles are overlaid on the film. Choose Shooter zoom to enlarge the shooter without changing analysis. Select the shooting hand and click the timestamped cue under the film to highlight its evidence frame. Click Full report for all measurements and exports. Analysis settings contains detailed crop and range controls.

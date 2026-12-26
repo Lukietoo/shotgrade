@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {analyze} from '../src/analysis.js';
+import {demoFrames} from '../src/demo.js';
+import {filmCues,cueAtFrame} from '../src/film-cues.js';
+const frames=demoFrames(),aspect=1.6;
+const confirmed=analyze(frames,{aspect,side:'right'});
+test('cue is tied to the actual sampled frame and uses the window measurement label',()=>{
+ const cues=filmCues(confirmed,0,frames,{aspect});
+ assert.ok(cues.length);
+ const cue=cues[0];
+ const sample=frames.find(f=>Math.abs(f.t-cue.time)<1e-5);
+ assert.equal(cue.key,'legs');assert.match(cue.value,/Knee change .*set to extension/);
+ assert.equal(cueAtFrame(cues,sample,sample.t).key,cue.key);
+ assert.equal(cueAtFrame(cues,sample,sample.t+.04),null);
+ assert.equal(cueAtFrame(cues,{...sample,ambiguous:true},sample.t),null);
+ const other=frames.find(f=>Math.abs(f.t-cue.time)>.1);
+ assert.equal(cueAtFrame(cues,other,other.t),null);
+});
+test('withhold automatic, blocked, ungraded, range-excluded and missing visible evidence',()=>{
+ const auto=analyze(frames,{aspect,side:'auto'});
+ assert.ok(auto.shots.length);
+ assert.ok(auto.shots.every(s=>s.tips.length===0&&s.tipsWithheld));
+ assert.deepEqual(filmCues(auto,0,frames,{aspect}),[]);
+ const blocked=structuredClone(confirmed);blocked.scene.blocked=true;
+ assert.deepEqual(filmCues(blocked,0,frames,{aspect}),[]);
+ const ungraded=structuredClone(confirmed);ungraded.shots[0].score=null;
+ assert.deepEqual(filmCues(ungraded,0,frames,{aspect}),[]);
+ const first=filmCues(confirmed,0,frames,{aspect})[0];
+ assert.deepEqual(filmCues(confirmed,0,frames,{aspect,range:{start:first.time+.1,end:5}}),[]);
+ const invisible=frames.map(f=>({...f,landmarks:f.landmarks?.map(p=>({...p,visibility:0}))}));
+ assert.deepEqual(filmCues(confirmed,0,invisible,{aspect}),[]);
+});
+test('shots keep independent cue evidence and no cross-shot timestamp leakage',()=>{
+ const a=filmCues(confirmed,0,frames,{aspect}), b=filmCues(confirmed,1,frames,{aspect});
+ assert.ok(a.length&&b.length);
+ assert.ok(a.every(c=>c.time<3));
+ assert.ok(b.every(c=>c.time>3));
+ const f=frames.find(f=>Math.abs(f.t-b[0].time)<1e-5);
+ assert.equal(cueAtFrame(a,f,f.t),null);
+});

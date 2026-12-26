@@ -1,0 +1,46 @@
+"""Film-first interface, actual included licensed basketball sample (not synthetic accuracy)."""
+from playwright.sync_api import sync_playwright,expect
+from pathlib import Path
+import os
+out=Path('test-results');out.mkdir(exist_ok=True)
+base=os.getenv('SHOTGRADE_URL','http://127.0.0.1:5187')
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path=os.getenv('SHOTGRADE_CHROME'),headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
+ page=b.new_page(viewport={'width':1440,'height':900},accept_downloads=True)
+ errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+ page.goto(base)
+ assert not page.locator('#settings').evaluate('(e)=>e.open')
+ assert not page.locator('#reportDetails').evaluate('(e)=>e.open')
+ assert page.locator('#stage').bounding_box()['height']>450
+ page.screenshot(path=str(out/'film-empty.png'))
+ page.locator('#realSample').click()
+ expect(page.locator('#filmGrade')).to_be_visible(timeout=180000)
+ expect(page.locator('#filmGradeValue')).not_to_have_text('No grade')
+ expect(page.locator('#timelineMarks .timeline-marker')).to_have_count(1)
+ page.wait_for_function('!document.querySelector("#video").seeking')
+ # Canvas contains actual analyzed-pose annotation colors, not a static screenshot.
+ assert page.locator('#canvas').evaluate("""c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]===115&&d[i+1]===224&&d[i+2]===255&&d[i+3]>200)n++;return n>50}""")
+ page.screenshot(path=str(out/'film-review.png'),full_page=True)
+ assert not page.locator('#reportDetails').evaluate('(e)=>e.open')
+ page.locator('#overlay').uncheck()
+ expect(page.locator('#filmGrade')).to_be_hidden()
+ assert page.locator('#canvas').evaluate("c=>!c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>0)")
+ page.locator('#overlay').check()
+ page.locator('#filmGrade').click()
+ expect(page.locator('#reportDetails')).to_have_attribute('open','')
+ expect(page.locator('#metrics .metric')).to_have_count(5)
+ page.locator('#reportDetails').scroll_into_view_if_needed()
+ page.screenshot(path=str(out/'film-report.png'),full_page=True)
+ with page.expect_download() as d:page.locator('#exportReport').click()
+ assert d.value.suggested_filename.endswith('.html')
+ assert not errors,errors
+ mobile=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+ mobile.goto(base)
+ mobile.locator('#realSample').tap()
+ expect(mobile.locator('#filmGrade')).to_be_visible(timeout=180000)
+ mobile.wait_for_function('!document.querySelector("#video").seeking')
+ assert mobile.evaluate('document.documentElement.scrollWidth <= innerWidth')
+ assert not mobile.locator('#reportDetails').evaluate('(e)=>e.open')
+ mobile.screenshot(path=str(out/'film-mobile.png'),full_page=True)
+ print('PASS film-first default, real on-video boxes, toggle, separate report, marker, mobile and export')
+ b.close()

@@ -1,0 +1,12 @@
+Basketball sample — "A demonstration of an above head shot (two-legged)" (S1 Video).
+Erčulj F, Štrumbelj E (2015). Basketball Shot Types and Shot Success in Different Levels of Competitive Basketball. PLOS ONE. DOI: 10.1371/journal.pone.0128885.
+Source: https://commons.wikimedia.org/wiki/File:Basketball-Shot-Types-and-Shot-Success-in-Different-Levels-of-Competitive-Basketball-pone.0128885.s001.ogv
+License: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+Modified: transcoded to WebM, scaled to 960 pixels wide, sampled at 15 fps, removed audio. No endorsement implied.
+
+Basketball sample — "A demonstration of an above head shot, after dribbling past (imaginary) defender" (S9 Video).
+Erčulj F, Štrumbelj E (2015). Basketball Shot Types and Shot Success in Different Levels of Competitive Basketball. PLOS ONE. DOI: 10.1371/journal.pone.0128885.
+Source: https://commons.wikimedia.org/wiki/File:Basketball-Shot-Types-and-Shot-Success-in-Different-Levels-of-Competitive-Basketball-pone.0128885.s009.ogv
+License: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+Modified: transcoded to WebM at original 1920×1080 resolution, sampled at 15 fps, removed audio.
+Demo automatically selects shooter crop (20–65% horizontal, 25–99% vertical) and original time range 2.00–3.80 s. No endorsement implied.
