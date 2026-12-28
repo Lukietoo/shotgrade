@@ -126,9 +126,11 @@ export function analyze(frames,{aspect=1,side='auto',manualTime=null}={}){
 
   let {f,c}=both[side];
   if(manualTime!==null){
-    const r=f.filter(x=>x.valid).sort((a,b)=>Math.abs(a.t-manualTime)-Math.abs(b.t-manualTime))[0];
-    const before=r?f.filter(x=>x.valid&&x.segment===r.segment&&x.t<r.t-.1&&x.t>=r.t-1.4):[];
-    c=r&&Math.abs(r.t-manualTime)<.3&&before.length?[{release:r,set:before.reduce((a,b)=>a.elbow<b.elbow?a:b),quality:1}]:[];
+    // Find the actual nearest sampled frame first, including missing poses.
+    // Never silently move a manual mark to an earlier/later observable frame.
+    const r=Number.isFinite(manualTime)?f.reduce((best,x)=>!best||Math.abs(x.t-manualTime)<=Math.abs(best.t-manualTime)?x:best,null):null;
+    const before=r?.valid?f.filter(x=>x.valid&&x.segment===r.segment&&x.t<r.t-.1&&x.t>=r.t-1.4):[];
+    c=r?.valid&&Math.abs(r.t-manualTime)<=.075&&before.length?[{release:r,set:before.reduce((a,b)=>a.elbow<b.elbow?a:b),quality:1}]:[];
   }
   const shots=scene.blocked?[]:c.map(x=>{const shot=evaluateShot(x,f,{manual:manualTime!==null});return automatic?{...shot,tips:[],tipsWithheld:competing?'ambiguous-shooting-hand':'unconfirmed-shooting-hand'}:shot});
   const valid=shots.filter(x=>x.score!==null);
