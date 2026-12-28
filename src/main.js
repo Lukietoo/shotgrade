@@ -266,7 +266,7 @@ function render(){
   const summary=result?sessionStats(result.shots):null;$('#sessionSummary').hidden=!summary||summary.count<2;
   if(summary&&summary.count>=2)$('#sessionSummary').innerHTML=`<div><small>Candidates</small><strong>${summary.count}</strong></div><div><small>Scored</small><strong>${summary.scored}</strong></div><div><small>Avg. estimate${result.shots.some(s=>evidenceAssessment(result,s).limited)?' · includes limited estimates':''}</small><strong>${summary.mean??'—'}</strong></div><div><small>Score range</small><strong>${summary.spread===null?'—':summary.spread+' pts'}</strong></div>`;
   $('#back').disabled=$('#forward').disabled=mode==='empty'||!!active;
-  $('#manual').disabled=!frames.length||!result||!!active||!!result?.scene?.blocked;$('#restoreAuto').hidden=!result?.manualMode;$('#restoreAuto').disabled=!!active;
+  $('#restoreAuto').hidden=!result?.manualMode;$('#restoreAuto').disabled=!!active;
  $('#comparison').hidden=!result||result.shots.length<2;
  if(result&&result.shots.length>=2){$('#comparisonTable').innerHTML=comparisonTable(result.shots,{provisional:!!result.handSelection?.provisional,interactive:true,rangeCoverage:result.coverage,side:result.side});$('#comparisonTable').querySelectorAll('[data-compare-index]').forEach(b=>b.onclick=()=>{if(active||suggestionPreview)return;selected=Number(b.dataset.compareIndex);go(result.shots[selected].releaseTime);refreshReviewStatus();render()});}
  $('#export').disabled=$('#exportCsv').disabled=$('#exportReport').disabled=!result||!!active;lockPreviewControls();chart();draw();
@@ -497,7 +497,9 @@ $('#ballScan').onclick=async()=>{
 function releaseAvailable(){return mode==='video'&&!!result?.shots[selected]&&!result?.scene?.blocked}
 function releaseLocked(){return !!active||cropEditing||!!suggestionPreview||mediaLoading||sampleLoading}
 function canMarkRelease(){return releaseAvailable()&&!releaseLocked()&&!playing&&v.paused&&!v.seeking&&v.readyState>=2&&inRange(v.currentTime,analysisRange)}
+function canMarkExtension(){return !!frames.length&&!!result&&!result.scene?.blocked&&!releaseLocked()&&!playing&&(mode==='demo'||mode==='video'&&v.paused&&!v.seeking&&v.readyState>=2)}
 function syncReleaseControls(){
+ $('#manual').disabled=!canMarkExtension();
  const available=releaseAvailable(),locked=releaseLocked(),markable=canMarkRelease();
  $('#releaseToggle').hidden=!available;$('#releaseToggle').disabled=locked;
  for(const id of ['markContact','markSeparation'])$('#'+id).disabled=!markable;
@@ -532,7 +534,16 @@ $('#markContact').onclick=()=>recordRelease('contact');
 $('#markSeparation').onclick=()=>recordRelease('separation');
 $('#clearRelease').onclick=()=>{if(!releaseAvailable()||releaseLocked())return;delete result.shots[selected].visualRelease;render();setStatus('Manual release observations cleared.')};
 $('#cancel').onclick=()=>active?.abort();
-$('#manual').onclick=()=>{if(!frames.length||active||suggestionPreview||result?.scene?.blocked)return;if(mode==='video'&&!inRange(clock,analysisRange)){setStatus('Choose a frame inside the analyzed range.');return}result=scopedAnalysis(frames,{manualTime:clock});result.manualMode=true;selected=0;refreshReviewStatus('Manual arm extension estimate · ');render()};
+$('#manual').onclick=()=>{
+ if(!canMarkExtension())return;
+ const t=mode==='video'?v.currentTime:clock;
+ if(mode==='video'&&!inRange(t,analysisRange)){setStatus('Choose a frame inside the analyzed range.');return}
+ const next=scopedAnalysis(frames,{manualTime:t});
+ if(!next.shots.length){setStatus('No usable extension evidence at this frame. Choose a nearby visible frame with earlier set evidence. Previous review retained.');return}
+ result=next;result.manualMode=true;selected=0;
+ go(result.shots[0].releaseTime);
+ refreshReviewStatus('Manual arm extension at '+time(result.shots[0].releaseTime)+' · ');render();
+};
 $('#restoreAuto').onclick=()=>{if(active||suggestionPreview||!frames.length)return;result=scopedAnalysis(frames);selected=0;refreshReviewStatus('Automatic candidates restored · ');render()};
 function reportPayload(){return {version:'0.10.6',analysisRange:mode==='video'?analysisRange:{start:0,end:duration},sourceDuration:duration,crop:crop??FULL_FRAME,source:mode==='demo'?'synthetic-landmarks':sample?'licensed-sample':'local-video',sampleInfo:sample?SAMPLE_CLIPS[sample]:null,notes:'Experimental 2D pose heuristics; optional sports-ball evidence is not exact release.',coverageDefinition:COVERAGE_DEFINITION,session:{...sessionStats(result.shots),limitedEstimates:result.shots.filter(s=>evidenceAssessment(result,s).limited).length},...result,shots:result.shots.map(s=>({...s,evidenceAssessment:evidenceAssessment(result,s)}))}}
 function downloadText(text,mime,name){const u=URL.createObjectURL(new Blob([text],{type:mime}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}

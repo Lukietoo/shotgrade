@@ -33,6 +33,19 @@ test('manual estimate only when nearby frame exists',()=>{
  assert.equal(r.shots.length,1);assert.equal(r.shots[0].manual,true);
  assert.equal(analyze(demoFrames(),{side:'right',manualTime:99}).shots.length,0);
 });
+test('a manual estimate cannot borrow pose evidence from a neighboring frame when the selected sample is missing',()=>{
+ const fs=demoFrames().map(f=>Math.abs(f.t-1.4)<.001?{...f,landmarks:null}:f);
+ const r=analyze(fs,{side:'right',aspect:1.6,manualTime:1.4});
+ assert.equal(r.shots.length,0);assert.equal(r.score,null);
+ // The adjacent visible sample can still be deliberately selected.
+ const adjacent=analyze(fs,{side:'right',aspect:1.6,manualTime:20/15});
+ assert.equal(adjacent.shots[0].releaseTime,20/15);
+});
+test('manual estimate uses nearest actual sampled timestamp and refuses a distant request',()=>{
+ const opts={side:'right',aspect:1.6};
+ assert.equal(analyze(demoFrames(),{...opts,manualTime:1.42}).shots[0].releaseTime,1.4);
+ assert.equal(analyze(demoFrames(),{...opts,manualTime:6.25}).shots.length,0);
+});
 test('unseen landmarks and small torso are rejected',()=>{
  const f=demoFrames()[0];const bad=f.landmarks.map(p=>({...p,visibility:0}));
  assert.equal(features({t:0,landmarks:bad},'right').valid,false);
