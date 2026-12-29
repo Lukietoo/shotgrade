@@ -71,6 +71,10 @@ with sync_playwright() as p, TemporaryDirectory() as directory:
     assert abs(actual - shot['releaseTime']) < .001, (actual, target)
     observed = page.locator('#video').evaluate('(v)=>v.currentTime')
     assert abs(observed - actual) < .01, (observed, actual)
+    assert after['shots'][0]['visualRelease'] == original['shots'][0]['visualRelease']
+    page.locator('#restoreAuto').click()
+    restored = report(page, directory)
+    assert restored['shots'][0]['visualRelease'] == original['shots'][0]['visualRelease']
     assert not errors, errors
     print('PASS: real licensed pose inference; failed mark retains review and user mark; playing/seeking guards; successful mark jumps to actual sampled timestamp', actual)
     browser.close()

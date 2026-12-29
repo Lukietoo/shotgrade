@@ -10,3 +10,22 @@ export function markRelease(current,kind,t,{duration,shot}){
  }
  return {annotation:next};
 }
+
+// A mode switch reuses the same decoded frames. The set pose can change even
+// when the player confirmed exactly the same extension frame. Only copy human
+// observations still valid for that candidate, never inferred ball evidence.
+export function retainReleaseMarks(previous,next,duration){
+ if(!previous||previous.side!==next.side)return;
+ for(const shot of next.shots){
+  const marks=previous.shots.find(s=>s.releaseTime===shot.releaseTime)?.visualRelease;
+  if(!marks)continue;
+  let kept=null;
+  for(const kind of ['contact','separation']){
+   if(marks[kind]==null)continue;
+   const checked=markRelease(kept,kind,marks[kind],{duration,shot});
+   if(checked.error){kept=null;break}
+   kept=checked.annotation;
+  }
+  if(kept)shot.visualRelease=kept;
+ }
+}

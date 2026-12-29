@@ -5,7 +5,7 @@ import {analyze,CONNECTIONS,SIDES,features,sessionStats} from './analysis.js';
 import {demoFrames,demoDuration} from './demo.js';
 import {scanVideo,scanBall} from './pose.js';
 import {FULL_FRAME,normalizeCrop,pointInContainedImage} from './crop.js';
-import {markRelease} from './release-review.js';
+import {markRelease,retainReleaseMarks} from './release-review.js';
 import {defaultRange,validateRange,inRange} from './time-range.js';
 import {SAMPLE_CLIPS} from './samples.js';
 import {makeSessionReport,comparisonTable} from './report.js';
@@ -559,11 +559,12 @@ $('#manual').onclick=()=>{
  if(mode==='video'&&!inRange(t,analysisRange)){setStatus('Choose a frame inside the analyzed range.');return}
  const next=scopedAnalysis(frames,{manualTime:t});
  if(!next.shots.length){setStatus('No usable extension evidence at this frame. Choose a nearby visible frame with earlier set evidence. Previous review retained.');return}
+ retainReleaseMarks(result,next,duration);
  result=next;result.manualMode=true;selected=0;
  go(result.shots[0].releaseTime);
  refreshReviewStatus('Manual arm extension at '+time(result.shots[0].releaseTime)+' · ');render();
 };
-$('#restoreAuto').onclick=()=>{if(active||suggestionPreview||!frames.length)return;result=scopedAnalysis(frames);selected=0;refreshReviewStatus('Automatic candidates restored · ');render()};
+$('#restoreAuto').onclick=()=>{if(active||suggestionPreview||!frames.length)return;const next=scopedAnalysis(frames);retainReleaseMarks(result,next,duration);result=next;selected=0;refreshReviewStatus('Automatic candidates restored · ');render()};
 function reportPayload(){return {version:'0.10.6',analysisRange:mode==='video'?analysisRange:{start:0,end:duration},sourceDuration:duration,crop:crop??FULL_FRAME,source:mode==='demo'?'synthetic-landmarks':sample?'licensed-sample':'local-video',sampleInfo:sample?SAMPLE_CLIPS[sample]:null,notes:'Experimental 2D pose heuristics; optional sports-ball evidence is not exact release.',coverageDefinition:COVERAGE_DEFINITION,session:{...sessionStats(result.shots),limitedEstimates:result.shots.filter(s=>evidenceAssessment(result,s).limited).length},...result,shots:result.shots.map(s=>({...s,evidenceAssessment:evidenceAssessment(result,s)}))}}
 function downloadText(text,mime,name){const u=URL.createObjectURL(new Blob([text],{type:mime}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 $('#export').onclick=()=>{if(!result||active)return;downloadText(JSON.stringify(reportPayload(),null,2),'application/json','shotgrade-report.json')};
