@@ -10,7 +10,7 @@ import {defaultRange,validateRange,inRange} from './time-range.js';
 import {SAMPLE_CLIPS} from './samples.js';
 import {makeSessionReport,comparisonTable} from './report.js';
 import {shotFocus,filmGeometry} from './film-view.js';
-import {seek} from './video-frame.js';
+import {seek,createPlaybackController} from './video-frame.js';
 import {loadClip} from './clip-input.js';
 import {evidenceAssessment,evidenceCompact,evidenceWarning,gradeLabel,COVERAGE_DEFINITION,LOW_RANGE_COVERAGE} from './evidence.js';
 import {SHOT_SCOPE,applyShotScope,tipsWithheldMessage,reviewStatus} from './shot-scope.js';
@@ -82,7 +82,8 @@ function refreshFilmZoom(){
 function fitFilm(){zoomMode='fit';zoomBounds=null;v.style.transform=canvas.style.transform='none';$('#stage').classList.remove('shooter-zoom');$('#filmZoom').value='fit';$('#filmZoom').disabled=true;}
 $('#filmZoom').onchange=e=>{if(!zoomBounds||active||cropEditing){e.target.value='fit';return}zoomMode=e.target.value;draw()};
 function setPlayIcon(on){const b=$('#play');b.setAttribute('aria-label',on?'Pause':'Play');b.innerHTML=on?'<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path fill="currentColor" d="M3 1h3v12H3zM8 1h3v12H8z"/></svg>':'<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path fill="currentColor" d="M3 1v12l10-6Z"/></svg>'}
-function stop(){playing=false;v.pause();cancelAnimationFrame(animation);if(videoFrameCallback!==null&&v.cancelVideoFrameCallback)v.cancelVideoFrameCallback(videoFrameCallback);videoFrameCallback=null;setPlayIcon(false)}
+const playback=createPlaybackController();
+function stop(){playback.cancel();playing=false;v.pause();cancelAnimationFrame(animation);if(videoFrameCallback!==null&&v.cancelVideoFrameCallback)v.cancelVideoFrameCallback(videoFrameCallback);videoFrameCallback=null;setPlayIcon(false)}
 function followVideo(){
  if(!playing||mode!=='video')return;
  if(typeof v.requestVideoFrameCallback==='function'){
@@ -466,7 +467,7 @@ function openReport(){const el=$('#reportDetails');el.open=true;el.scrollIntoVie
 $('#viewReport').onclick=$('#filmGrade').onclick=openReport;
 $('#reviewCancel').onclick=()=>{if(!suggestionPreview||active)return;stop();endCropEdit();setStatus('Suggested area discarded. Previous review retained.');};
 $('#reviewHelp').onclick=()=>{if(active||mediaLoading||mode!=='video')return;const action=$('#reviewHelp').dataset.action;if(action==='preview-suggestion'){beginSuggestedCrop();return;}if(action==='apply-suggestion'&&suggestionPreview){applyCrop(suggestionPreview);return;}if(action==='scope'){$('#shotType').focus();$('#shotType').scrollIntoView({block:'nearest',behavior:'smooth'});return;}$('#settings').open=true;if(action==='crop')$('#editCrop').click();else $('#rangeControls').scrollIntoView({block:'center',behavior:'smooth'});};
-$('#play').onclick=()=>{if(mediaLoading||sampleLoading)return;if(cropEditing&&!suggestionPreview){endCropEdit()}if(playing){stop();draw();return}if(active)return;if(clock>=duration-.05)go(0);playing=true;setPlayIcon(true);syncReleaseControls();if(mode==='video'){v.playbackRate=speed;v.play().then(()=>{if(playing&&mode==='video')followVideo()}).catch(e=>{stop();draw();setStatus(e.message)});return}let last=performance.now();const tick=now=>{if(!playing)return;clock+=Math.min(.1,(now-last)/1000)*speed;last=now;if(clock>=duration){clock=duration;stop()}draw();if(playing)animation=requestAnimationFrame(tick)};animation=requestAnimationFrame(tick)};
+$('#play').onclick=()=>{if(mediaLoading||sampleLoading)return;if(cropEditing&&!suggestionPreview){endCropEdit()}if(playing){stop();draw();return}if(active)return;if(clock>=duration-.05)go(0);playing=true;setPlayIcon(true);syncReleaseControls();if(mode==='video'){v.playbackRate=speed;playback.start(v,followVideo,e=>{stop();draw();setStatus(e.message)});return}let last=performance.now();const tick=now=>{if(!playing)return;clock+=Math.min(.1,(now-last)/1000)*speed;last=now;if(clock>=duration){clock=duration;stop()}draw();if(playing)animation=requestAnimationFrame(tick)};animation=requestAnimationFrame(tick)};
 function bindVideoEvents(){v.ontimeupdate=()=>{if(mode==='video'&&!active&&!playing){clock=v.currentTime;draw()}};v.onseeked=()=>{if(mode==='video'&&!active&&!playing){clock=v.currentTime;draw()}};v.onended=()=>{stop();clock=v.currentTime;draw()};}
 bindVideoEvents();
 scrub.oninput=()=>go(Number(scrub.value));

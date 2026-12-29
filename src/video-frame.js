@@ -14,3 +14,21 @@ export async function seek(video,time,signal){
     try{if(!atTarget())video.currentTime=time;ready()}catch(e){fail(e)}
   });
 }
+
+// play() can settle after pause, a replacement clip or the next play click.
+// Only the current request may start a frame loop or report a playback error.
+export function createPlaybackController(){
+  let generation=0;
+  return {
+    cancel(){generation++},
+    async start(video,onPlaying,onError){
+      const request=++generation;
+      try{await video.play()}
+      catch(error){
+        if(request===generation)onError(error);
+        return;
+      }
+      if(request===generation)onPlaying();
+    }
+  };
+}
