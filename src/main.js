@@ -424,7 +424,32 @@ async function openSample(id){
 }
 $('#realSample').onclick=$('#trySample').onclick=()=>openSample('s1');
 $('#tryDribble').onclick=()=>openSample('s9');
-$('#side').onchange=e=>{if(active||mediaLoading||sampleLoading||suggestionPreview){e.target.value=side;return}side=e.target.value;if(frames.length){result=scopedAnalysis(frames);selected=0;refreshReviewStatus();render()}};
+// These annotations refer to a specific candidate and shooting arm in the
+// current decoded clip. Never carry them to newly matched pose evidence.
+function retainUnchangedAnnotations(previous,next){
+ if(!previous||previous.side!==next.side)return;
+ for(const s of next.shots){
+   const old=previous.shots.find(x=>Math.abs(x.releaseTime-s.releaseTime)<1e-6&&Math.abs(x.setTime-s.setTime)<1e-6);
+   if(old?.ball)s.ball=old.ball;
+   if(old?.visualRelease)s.visualRelease=old.visualRelease;
+ }
+}
+$('#side').onchange=e=>{
+ if(active||mediaLoading||sampleLoading||suggestionPreview){e.target.value=side;return}
+ side=e.target.value;
+ if(!frames.length)return;
+ const previous=result,prior=selected;
+ let next=scopedAnalysis(frames);
+ if(previous?.side===next.side&&previous.manualMode){
+   const manual=scopedAnalysis(frames,{manualTime:previous.shots[0]?.releaseTime??clock});
+   if(manual.side===previous.side&&manual.shots.length){next=manual;next.manualMode=true;}
+ }
+ retainUnchangedAnnotations(previous,next);
+ const oldShot=previous?.shots[prior];
+ const matching=previous?.side===next.side&&oldShot?next.shots.findIndex(s=>Math.abs(oldShot.releaseTime-s.releaseTime)<1e-6&&Math.abs(oldShot.setTime-s.setTime)<1e-6):-1;
+ result=next;selected=matching<0?0:matching;
+ refreshReviewStatus();render();
+};
 $('#shotType').onchange=e=>{
  if(active||mediaLoading||sampleLoading||suggestionPreview){e.target.value=shotScope;return}
  const previous=result,prior=selected;
@@ -433,13 +458,7 @@ $('#shotType').onchange=e=>{
  const opts=previous.manualMode?{manualTime:previous.shots[0]?.releaseTime??clock}:{};
  result=scopedAnalysis(frames,opts);
  if(previous.manualMode)result.manualMode=true;
- // Scope doesn't alter pose or side. Preserve annotations only for identical
- // candidate evidence times, never transplant them to a different shot.
- for(const s of result.shots){
-   const old=previous.shots.find(x=>Math.abs(x.releaseTime-s.releaseTime)<1e-6&&Math.abs(x.setTime-s.setTime)<1e-6);
-   if(old?.ball)s.ball=old.ball;
-   if(old?.visualRelease)s.visualRelease=old.visualRelease;
- }
+ retainUnchangedAnnotations(previous,result);
  selected=Math.min(prior,Math.max(0,result.shots.length-1));refreshReviewStatus();render();
 };
 $('#overlay').onchange=()=>{render()};
