@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # postinstall (scripts/setup.mjs) copies the MediaPipe WASM and downloads the
+      # two pinned, SHA-256-checked Google models into public/.
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      # Serves dist/ through the standard-library launcher and checks the host
+      # guard, disabled directory listing and that models/samples are served.
+      - run: python3 test/launcher_smoke.py
