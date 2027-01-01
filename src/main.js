@@ -571,5 +571,5 @@ function reportPayload(){return {version:'0.10.6',analysisRange:mode==='video'?a
 function downloadText(text,mime,name){const u=URL.createObjectURL(new Blob([text],{type:mime}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 $('#export').onclick=()=>{if(!result||active)return;downloadText(JSON.stringify(reportPayload(),null,2),'application/json','shotgrade-report.json')};
 $('#exportReport').onclick=()=>{if(!result||active)return;downloadText(makeSessionReport(reportPayload()),'text/html','shotgrade-session-report.html')};
-$('#exportCsv').onclick=()=>{if(!result||active)return;const csv=shotCsv(result,{source:mode==='demo'?'synthetic':sample?'licensed-sample':'local',sample,range:analysisRange,duration});const u=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=u;a.download='shotgrade-shots.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+$('#exportCsv').onclick=()=>{if(!result||active)return;downloadText(shotCsv(result,{source:mode==='demo'?'synthetic':sample?'licensed-sample':'local',sample,range:analysisRange,duration}),'text/csv','shotgrade-shots.csv')};
 chart();
