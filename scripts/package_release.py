@@ -13,13 +13,15 @@ def add(z,p,base,parent):
  if p.is_file() and '__pycache__' not in p.parts and p.suffix!='.pyc':z.write(p,base/p.relative_to(parent))
 with zipfile.ZipFile(source,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
  paths=docs+[root/x for x in ['package.json','package-lock.json','index.html','vite.config.js','.gitignore']]
- paths += [p for d in ['src','scripts','test','public/samples','public/licenses'] for p in (root/d).rglob('*') if p.is_file()]
+ paths += [p for d in ['src','scripts','test','docs','public/samples','public/licenses'] for p in (root/d).rglob('*') if p.is_file()]
  for p in paths:add(z,p,Path('ShotGrade'),root)
 dist=root/'dist'
 assert (dist/'index.html').is_file() and (dist/'models/pose_landmarker_lite.task').is_file(),'Run npm run build with local model assets first'
 with zipfile.ZipFile(portable,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
  for p in dist.rglob('*'):add(z,p,Path('ShotGrade-local'),dist)
  for p in docs:add(z,p,Path('ShotGrade-local'),root)
+ # README's cover image and demo video.
+ for p in (root/'docs').rglob('*'):add(z,p,Path('ShotGrade-local'),root)
 for path in [source,portable]:
  with zipfile.ZipFile(path) as z:
   assert z.testzip() is None, path
